@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>销售数据分析看板</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: "PingFang SC", "STHeiti", -apple-system, sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh; padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        header {
+            text-align: center; padding: 30px 0;
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            margin-bottom: 30px; backdrop-filter: blur(10px);
+        }
+        header h1 {
+            color: #fff; font-size: 2.5rem; margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        header p { color: #8892b0; font-size: 1rem; }
+        
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px; margin-bottom: 30px;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.08); border-radius: 16px; padding: 25px;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .stat-icon { font-size: 2rem; margin-bottom: 10px; }
+        .stat-value { 
+            color: #64ffda; font-size: 2rem; font-weight: bold; 
+            text-shadow: 0 2px 10px rgba(100,255,218,0.3);
+        }
+        .stat-label { color: #8892b0; font-size: 0.9rem; margin-top: 5px; }
+        
+        .chart-section {
+            background: rgba(255,255,255,0.05); border-radius: 20px; padding: 25px;
+            margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .chart-section h2 {
+            color: #fff; font-size: 1.3rem; margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 2px solid #64ffda; display: inline-block;
+        }
+        
+        .charts-grid-2 {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;
+        }
+        
+        canvas { max-height: 350px; }
+        
+        .table-container {
+            overflow-x: auto; margin-top: 15px;
+        }
+        table {
+            width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.05);
+            border-radius: 10px; overflow: hidden;
+        }
+        th, td { padding: 12px 15px; text-align: left; }
+        th { background: rgba(100,255,218,0.2); color: #fff; font-weight: 600; }
+        td { color: #ccd6f6; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        tr:hover td { background: rgba(255,255,255,0.1); }
+        
+        .footer {
+            text-align: center; padding: 30px; color: #8892b0; font-size: 0.85rem;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid-2 { grid-template-columns: 1fr; }
+            header h1 { font-size: 1.8rem; }
+            .stat-value { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 销售数据分析看板</h1>
+            <p>Sales Data Analytics Dashboard</p>
+        </header>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-value">¥10,219,300</div>
+                <div class="stat-label">总销售额</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div class="stat-value">1,000</div>
+                <div class="stat-label">订单总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📈</div>
+                <div class="stat-value">¥10,219</div>
+                <div class="stat-label">平均订单金额</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🏪</div>
+                <div class="stat-value">3</div>
+                <div class="stat-label">产品类别</div>
+            </div>
+        </div>
+        
+        <div class="chart-section">
+            <h2>📅 月度销售趋势</h2>
+            <canvas id="monthlyChart"></canvas>
+        </div>
+        
+        <div class="charts-grid-2">
+            <div class="chart-section">
+                <h2>📦 产品类别销售</h2>
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <div class="chart-section">
+                <h2>🏙️ 城市销售分布</h2>
+                <canvas id="cityChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-section">
+            <h2>💰 产品价格与销量关系</h2>
+            <canvas id="productChart"></canvas>
+        </div>
+        
+        <div class="chart-section">
+            <h2>📋 产品明细表</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>产品名称</th>
+                            <th>平均价格 (¥)</th>
+                            <th>总销量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>平板电脑</td><td>¥2,520.32</td><td>715</td></tr><tr><td>摄像头</td><td>¥391.90</td><td>644</td></tr><tr><td>显示器</td><td>¥1,408.43</td><td>600</td></tr><tr><td>智能手机</td><td>¥3,732.38</td><td>713</td></tr><tr><td>笔记本电脑</td><td>¥5,937.46</td><td>710</td></tr><tr><td>耳机</td><td>¥320.39</td><td>624</td></tr><tr><td>键盘</td><td>¥200.55</td><td>721</td></tr><tr><td>鼠标</td><td>¥102.58</td><td>691</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Powered by Python • Pandas • Matplotlib • Chart.js</p>
+        </div>
+    </div>
+    
+    <script>
+        const monthlyData = [{"month": "2024-01", "sales": 1059134.59}, {"month": "2024-02", "sales": 1038973.4}, {"month": "2024-03", "sales": 768984.72}, {"month": "2024-04", "sales": 1187717.03}, {"month": "2024-05", "sales": 1166488.88}, {"month": "2024-06", "sales": 1325171.69}, {"month": "2024-07", "sales": 928792.24}, {"month": "2024-08", "sales": 1053948.53}, {"month": "2024-09", "sales": 700951.9}, {"month": "2024-10", "sales": 989137.26}];
+        const categoryData = [{"name": "电子产品", "sales": 8702339.56}, {"name": "外设", "sales": 1068394.74}, {"name": "配件", "sales": 448565.94}];
+        const cityData = [{"name": "杭州", "sales": 1442985.4000000001}, {"name": "深圳", "sales": 1420529.67}, {"name": "北京", "sales": 1419879.44}, {"name": "西安", "sales": 1288053.69}, {"name": "武汉", "sales": 1279650.89}, {"name": "上海", "sales": 1260962.68}, {"name": "成都", "sales": 1067495.9}, {"name": "广州", "sales": 1039742.57}];
+        const productData = [{"name": "平板电脑", "price": 2520.323893129771, "quantity": 715}, {"name": "摄像头", "price": 391.90352459016395, "quantity": 644}, {"name": "显示器", "price": 1408.4250442477876, "quantity": 600}, {"name": "智能手机", "price": 3732.3796992481202, "quantity": 713}, {"name": "笔记本电脑", "price": 5937.456484375, "quantity": 710}, {"name": "耳机", "price": 320.3904166666667, "quantity": 624}, {"name": "键盘", "price": 200.55147286821705, "quantity": 721}, {"name": "鼠标", "price": 102.57798387096774, "quantity": 691}];
+        
+        new Chart(document.getElementById("monthlyChart"), {
+            type: "line",
+            data: {
+                labels: monthlyData.map(d => d.month),
+                datasets: [{
+                    label: "销售额",
+                    data: monthlyData.map(d => d.sales),
+                    borderColor: "#64ffda",
+                    backgroundColor: "rgba(100, 255, 218, 0.1)",
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: "#64ffda",
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: "rgba(255,255,255,0.1)" }, ticks: { color: "#8892b0" } },
+                    y: { grid: { color: "rgba(255,255,255,0.1)" }, ticks: { color: "#8892b0", callback: v => "¥" + (v/1000).toFixed(0) + "k" } }
+                }
+            }
+        });
+        
+        new Chart(document.getElementById("categoryChart"), {
+            type: "bar",
+            data: {
+                labels: categoryData.map(d => d.name),
+                datasets: [{
+                    label: "销售额",
+                    data: categoryData.map(d => d.sales),
+                    backgroundColor: ["#64ffda", "#4A90D9", "#F5A623"]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: "#8892b0" } },
+                    y: { grid: { color: "rgba(255,255,255,0.1)" }, ticks: { color: "#8892b0" } }
+                }
+            }
+        });
+        
+        new Chart(document.getElementById("cityChart"), {
+            type: "bar",
+            data: {
+                labels: cityData.map(d => d.name),
+                datasets: [{
+                    label: "销售额",
+                    data: cityData.map(d => d.sales),
+                    backgroundColor: ["#7ED321", "#D0021B", "#9B59B6", "#F8E71C", "#50E3C2"]
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: "rgba(255,255,255,0.1)" }, ticks: { color: "#8892b0" } },
+                    y: { grid: { display: false }, ticks: { color: "#8892b0" } }
+                }
+            }
+        });
+        
+        new Chart(document.getElementById("productChart"), {
+            type: "scatter",
+            data: {
+                datasets: [{
+                    label: "产品",
+                    data: productData.map(d => ({ x: d.price, y: d.quantity })),
+                    backgroundColor: productData.map(d => {
+                        const ratio = d.price / Math.max(...productData.map(p => p.price));
+                        return ratio > 0.7 ? "#ff6b6b" : ratio > 0.4 ? "#feca57" : "#48dbfb";
+                    }),
+                    pointRadius: productData.map(d => Math.max(8, d.quantity / 50))
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const p = productData[ctx.dataIndex];
+                                return `${p.name}: ¥${p.price.toFixed(0)}, 销量: ${p.quantity}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { 
+                        title: { display: true, text: "平均价格 (¥)", color: "#8892b0" },
+                        grid: { color: "rgba(255,255,255,0.1)" }, 
+                        ticks: { color: "#8892b0" } 
+                    },
+                    y: { 
+                        title: { display: true, text: "总销量", color: "#8892b0" },
+                        grid: { color: "rgba(255,255,255,0.1)" }, 
+                        ticks: { color: "#8892b0" } 
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
