@@ -9,3 +9,12 @@ dependencies = [
     "numpy>=2.4.3",
     "pandas>=3.0.1",
 ]
+
+[tool.pyright]
+include = ["main.py"]
+pythonVersion = "3.14"
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.408",
+]
